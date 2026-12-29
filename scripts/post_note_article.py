@@ -60,15 +60,17 @@ def load_storage_state():
 
 
 def get_next_article():
-    today = datetime.now(TOKYO).date()
+    now = datetime.now(TOKYO)
     for path in sorted(NOTE_QUEUE_DIR.glob('*.json')):
         try:
             # utf-8-sig: BOM付きUTF-8も正しく読む
             d = json.loads(path.read_text(encoding='utf-8-sig'))
             if d.get('paid'):
                 continue
-            sched = datetime.fromisoformat(d['scheduled_for']).date()
-            if sched <= today:
+            sched = datetime.fromisoformat(d['scheduled_for'])
+            if sched.tzinfo is None:
+                sched = sched.replace(tzinfo=TOKYO)
+            if sched <= now:
                 char_count = len(d.get('content', ''))
                 if char_count < 3000:
                     print(f'[SKIP] 文字数不足 {char_count}字 < 3000字: {path.name}')
